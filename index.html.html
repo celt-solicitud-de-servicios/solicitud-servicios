@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CELT - Solicitud de Servicios</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #0047AB;
+            --primary-dark: #003380;
+            --primary-light: #4A90E2;
+            --accent: #FF6B35;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+            --bg: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --text: #1E293B;
+            --text-secondary: #64748B;
+            --border: #E2E8F0;
+            --shadow: rgba(0, 71, 171, 0.08);
+        }
+        body {
+            font-family: 'Manrope', sans-serif;
+            background: linear-gradient(135deg, #F8FAFC 0%, #E0E7FF 100%);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* HEADER NAV */
+        .top-header {
+            background: var(--bg-card);
+            box-shadow: 0 2px 10px var(--shadow);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .top-header .brand { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
+        .top-header .logo-icon {
+            width: 42px; height: 42px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0,71,171,0.25);
+        }
+        .top-header .brand-text { font-weight: 800; color: var(--primary); font-size: 1.25rem; letter-spacing: -0.3px; }
+        .top-header .brand-text small { display: block; font-size: 0.7rem; color: var(--text-secondary); font-weight: 500; }
+        .nav-tabs { display: flex; gap: 0.5rem; align-items: center; }
+        .nav-tab {
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+        }
+        .nav-tab:hover { background: var(--bg); color: var(--primary); }
+        .nav-tab.active { background: var(--primary); color: white; }
+        .admin-indicator {
+            background: var(--success);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            display: none;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .admin-indicator.show { display: inline-flex; }
+        .admin-logout {
+            background: transparent;
+            border: 1.5px solid var(--error);
+            color: var(--error);
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            font-family: inherit;
+            display: none;
+        }
+        .admin-logout.show { display: inline-block; }
+        .admin-logout:hover { background: var(--error); color: white; }
+
+        @media(max-width: 600px) {
+            .top-header { padding: 0.75rem 1rem; }
+            .top-header .brand-text { font-size: 1rem; }
+            .nav-tab { padding: 0.5rem 0.8rem; font-size: 0.8rem; }
+        }
+
+        /* PAGE CONTAINERS */
+        .page { display: none; padding: 2rem 1rem; }
+        .page.active { display: block; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .container-wide { max-width: 1200px; margin: 0 auto; }
+        .container-narrow { max-width: 480px; margin: 0 auto; }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            animation: fadeInDown 0.6s ease-out;
+        }
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            font-weight: 500;
+        }
+        .card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 40px var(--shadow);
+            margin-bottom: 2rem;
+            animation: fadeInUp 0.6s ease-out;
+        }
+        @media(max-width: 768px) { .card { padding: 1.5rem; } }
+
+        /* PROGRESS */
+        .progress-bar { display: flex; justify-content: space-between; margin-bottom: 3rem; position: relative; }
+        .progress-bar::before { content: ''; position: absolute; top: 20px; left: 0; right: 0; height: 3px; background: var(--border); z-index: 0; }
+        .progress-fill { position: absolute; top: 20px; left: 0; height: 3px; background: var(--primary); z-index: 1; transition: width 0.4s ease; }
+        .step { position: relative; z-index: 2; text-align: center; flex: 1; }
+        .step-circle {
+            width: 42px; height: 42px; border-radius: 50%;
+            background: var(--bg-card); border: 3px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 0.5rem; font-weight: 700; color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+        .step.active .step-circle { background: var(--primary); border-color: var(--primary); color: white; transform: scale(1.1); }
+        .step.completed .step-circle { background: var(--success); border-color: var(--success); color: white; }
+        .step-label { font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; }
+        .step.active .step-label { color: var(--primary); }
+        @media(max-width:680px){ .step-label{ display:none } }
+
+        .form-section { display: none; }
+        .form-section.active { display: block; animation: slideIn 0.4s ease-out; }
+        .section-title { font-size: 1.7rem; font-weight: 800; color: var(--text); margin-bottom: 0.75rem; }
+        .section-description { color: var(--text-secondary); margin-bottom: 1.75rem; line-height: 1.55; }
+
+        #map { height: 480px; border-radius: 15px; margin-bottom: 1.75rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); z-index: 1; }
+        @media(max-width: 768px) { #map { height: 340px; } }
+
+        .location-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+        .location-card { padding: 1.25rem; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; background: var(--bg); }
+        .location-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 4px 15px var(--shadow); }
+        .location-card.selected { border-color: var(--primary); background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%); color: white; }
+        .location-card .location-name { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.4rem; }
+        .location-card .location-services { font-size: 1.1rem; opacity: 0.9; }
+
+        .service-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .service-card { padding: 1.5rem; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; text-align: center; }
+        .service-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+        .service-card.selected { border-color: var(--primary); background: var(--primary); color: white; }
+        .service-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .service-name { font-weight: 700; font-size: 1.05rem; }
+
+        .form-group { margin-bottom: 1.4rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: var(--text); font-size: 0.9rem; }
+        input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="password"], select, textarea {
+            width: 100%; padding: 0.85rem 1rem;
+            border: 2px solid var(--border); border-radius: 10px;
+            font-family: 'Manrope', sans-serif; font-size: 0.95rem;
+            transition: all 0.3s ease; background: var(--bg);
+        }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); background: white; }
+        textarea { resize: vertical; min-height: 100px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+        @media(max-width: 680px) { .form-row, .form-row-3 { grid-template-columns: 1fr; } }
+
+        .file-upload { border: 2px dashed var(--border); border-radius: 10px; padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.3s ease; background: var(--bg); }
+        .file-upload:hover { border-color: var(--primary); background: var(--bg-card); }
+        .file-upload.dragover { border-color: var(--primary); background: #E0E7FF; }
+        .file-upload-icon { font-size: 2.2rem; margin-bottom: 0.5rem; color: var(--primary); }
+        .file-list { margin-top: 0.75rem; }
+        .file-item { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg); border-radius: 8px; margin-bottom: 0.5rem; border: 1px solid #d1fae5; }
+        .file-item button { background: var(--error); color: white; border: none; padding: 0.35rem 0.75rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+
+        .plan-selector { display: grid; gap: 0.85rem; margin-bottom: 1.5rem; }
+        .plan-card { padding: 1.25rem 1.5rem; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+        .plan-card:hover { border-color: var(--primary); transform: translateX(4px); }
+        .plan-card.selected { border-color: var(--primary); background: linear-gradient(135deg, #E0E7FF 0%, #DBEAFE 100%); }
+        .plan-info { flex: 1; }
+        .plan-name { font-weight: 700; font-size: 1.05rem; margin-bottom: 0.25rem; }
+        .plan-speed { color: var(--text-secondary); font-size: 0.9rem; }
+        .plan-price { font-size: 1.4rem; font-weight: 800; color: var(--primary); font-family: 'Space Mono', monospace; white-space: nowrap; }
+
+        .buttons { display: flex; gap: 1rem; margin-top: 2rem; }
+        button.btn-primary, button.btn-secondary {
+            flex: 1; padding: 1rem 1.5rem;
+            border: none; border-radius: 10px;
+            font-family: 'Manrope', sans-serif; font-weight: 700; font-size: 0.95rem;
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0, 71, 171, 0.3); }
+        .btn-secondary { background: var(--bg); color: var(--text); border: 2px solid var(--border); }
+        .btn-secondary:hover { background: var(--border); }
+
+        .alert { padding: 0.9rem 1.1rem; border-radius: 10px; margin-bottom: 1.25rem; font-weight: 600; font-size: 0.92rem; }
+        .alert-info { background: #DBEAFE; color: #1E40AF; border-left: 4px solid #3B82F6; }
+        .alert-warning { background: #FEF3C7; color: #92400E; border-left: 4px solid #F59E0B; }
+        .alert-error { background: #FEE2E2; color: #991B1B; border-left: 4px solid var(--error); }
+
+        .summary-grid { display: grid; gap: 0.7rem; margin-bottom: 1.75rem; }
+        .summary-item { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; background: var(--bg); border-radius: 8px; border-left: 3px solid var(--primary); }
+        .summary-label { font-weight: 600; color: var(--text-secondary); font-size: 0.9rem; }
+        .summary-value { font-weight: 700; color: var(--text); text-align: right; font-size: 0.95rem; }
+
+        .success-message { text-align: center; padding: 2.5rem 1rem; }
+        .success-icon { font-size: 5rem; color: var(--success); margin-bottom: 1rem; }
+        .success-title { font-size: 2rem; font-weight: 800; margin-bottom: 1rem; color: var(--text); }
+        .success-text { color: var(--text-secondary); font-size: 1.05rem; line-height: 1.6; max-width: 500px; margin: 0 auto; }
+        .tracking-num { display: inline-block; margin-top: 1.5rem; padding: 0.85rem 1.5rem; background: linear-gradient(135deg, #E0E7FF, #DBEAFE); border-radius: 10px; font-family: 'Space Mono', monospace; font-weight: 700; color: var(--primary); font-size: 1.1rem; letter-spacing: 0.5px; }
+
+        .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; align-items: center; justify-content: center; }
+        .loading-overlay.active { display: flex; }
+        .spinner { width: 60px; height: 60px; border: 4px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+
+        @keyframes fadeInDown { from {opacity:0;transform:translateY(-20px)} to {opacity:1;transform:none} }
+        @keyframes fadeInUp { from {opacity:0;transform:translateY(20px)} to {opacity:1;transform:none} }
+        @keyframes slideIn { from {opacity:0;transform:translateX(20px)} to {opacity:1;transform:none} }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .required { color: var(--error); }
+
+        .checkbox-group { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.5rem; padding: 1rem; background: var(--bg); border-radius: 10px; }
+        .checkbox-group input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0; }
+        .checkbox-group label { margin: 0; font-weight: 500; cursor: pointer; line-height: 1.5; }
+
+        /* LOGIN */
+        .login-card {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem 2.5rem;
+            box-shadow: 0 20px 60px rgba(0,71,171,0.15);
+            text-align: center;
+        }
+        .login-card .lock-icon {
+            width: 70px; height: 70px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 50%;
+            margin: 0 auto 1.5rem;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 8px 20px rgba(0,71,171,0.3);
+        }
+        .login-card h2 { font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text); }
+        .login-card p { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 1.75rem; }
+        .login-card input { text-align: center; font-size: 1.05rem; letter-spacing: 0.1em; }
+        .login-hint { font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.75rem; opacity: 0.7; }
+
+        /* ADMIN STYLES */
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .admin-title { font-size: 1.8rem; font-weight: 800; color: var(--text); }
+        .admin-tabs { display: flex; gap: 0.4rem; margin-bottom: 1.5rem; flex-wrap: wrap; background: white; padding: 0.4rem; border-radius: 12px; box-shadow: 0 2px 10px var(--shadow); }
+        .admin-tab {
+            padding: 0.65rem 1.2rem; border-radius: 8px;
+            font-weight: 600; font-size: 0.88rem;
+            cursor: pointer; border: none;
+            background: transparent; color: var(--text-secondary);
+            font-family: inherit; transition: all 0.2s;
+        }
+        .admin-tab:hover { background: var(--bg); color: var(--primary); }
+        .admin-tab.active { background: var(--primary); color: white; }
+
+        .admin-pane { display: none; }
+        .admin-pane.active { display: block; }
+
+        .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: var(--bg-card); border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 16px var(--shadow); border-left: 4px solid var(--primary); }
+        .stat-card.s2 { border-left-color: var(--warning); }
+        .stat-card.s3 { border-left-color: var(--success); }
+        .stat-card.s4 { border-left-color: #7E22CE; }
+        .stat-card .lbl { font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.4rem; }
+        .stat-card .num { font-size: 2rem; font-weight: 800; color: var(--text); font-family: 'Space Mono', monospace; }
+
+        .admin-filters { background: var(--bg-card); border-radius: 12px; padding: 1rem; display: flex; gap: 0.75rem; margin-bottom: 1.25rem; flex-wrap: wrap; box-shadow: 0 2px 10px var(--shadow); }
+        .admin-filters input, .admin-filters select { padding: 0.65rem 1rem; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.9rem; font-family: inherit; background: var(--bg); }
+        .admin-filters input { flex: 1; min-width: 220px; }
+
+        .requests-table { background: var(--bg-card); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 16px var(--shadow); }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; font-size: 0.9rem; }
+        th { background: var(--bg); font-weight: 700; color: var(--text-secondary); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.05em; }
+        tbody tr { border-top: 1px solid var(--border); transition: background 0.15s; }
+        tbody tr:hover { background: var(--bg); }
+        td .ref-num { font-family: 'Space Mono', monospace; font-weight: 700; color: var(--primary); }
+        .status-badge { padding: 0.25rem 0.75rem; border-radius: 12px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+        .status-pending { background: #FEF3C7; color: #92400E; }
+        .status-progress { background: #DBEAFE; color: #1E40AF; }
+        .status-done { background: #D1FAE5; color: #065F46; }
+        .empty-state { padding: 4rem 2rem; text-align: center; color: #9ca3af; }
+        .empty-state .em { font-size: 4rem; opacity: 0.3; }
+
+        .table-actions { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+        .table-actions button { padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: 6px; border: 1px solid var(--border); background: white; cursor: pointer; font-weight: 600; transition: all 0.15s; }
+        .table-actions button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .table-actions button.del:hover { background: var(--error); border-color: var(--error); }
+
+        .btn-export { background: var(--success); color: white; padding: 0.7rem 1.3rem; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 0.9rem; }
+        .btn-export:hover { background: #059669; transform: translateY(-1px); }
+        .btn-add { background: var(--primary); color: white; padding: 0.7rem 1.3rem; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; font-size: 0.9rem; transition: all 0.2s; }
+        .btn-add:hover { background: var(--primary-dark); transform: translateY(-1px); }
+
+        /* MODAL */
+        .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center; padding: 1rem; }
+        .modal-bg.active { display: flex; }
+        .modal-card { background: white; border-radius: 16px; max-width: 700px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 2rem; }
+        .modal-card h3 { font-size: 1.4rem; margin-bottom: 1.25rem; color: var(--primary); }
+        .modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem; flex-wrap: wrap; }
+        .modal-actions button { padding: 0.65rem 1.2rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 0.88rem; }
+        .b-secondary { background: var(--bg); color: var(--text); border: 1.5px solid var(--border) !important; }
+        .b-warning { background: var(--warning); color: white; }
+        .b-success { background: var(--success); color: white; }
+        .b-danger { background: var(--error); color: white; }
+        .b-primary { background: var(--primary); color: white; }
+
+        /* CONFIG EDITOR */
+        .config-section { background: white; border-radius: 14px; padding: 1.75rem; margin-bottom: 1.5rem; box-shadow: 0 2px 10px var(--shadow); }
+        .config-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.75rem; }
+        .config-section-header h3 { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+        .config-section-header p { font-size: 0.83rem; color: var(--text-secondary); margin-top: 0.2rem; }
+
+        .config-list { display: flex; flex-direction: column; gap: 0.65rem; }
+        .config-item {
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 1rem; flex-wrap: wrap;
+            transition: all 0.2s;
+        }
+        .config-item:hover { border-color: var(--primary); background: white; }
+        .config-item .info { flex: 1; min-width: 200px; }
+        .config-item .info .name { font-weight: 700; font-size: 0.95rem; color: var(--text); margin-bottom: 0.2rem; }
+        .config-item .info .meta { font-size: 0.8rem; color: var(--text-secondary); }
+        .config-item .info .meta .badge { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 8px; background: white; border: 1px solid var(--border); font-size: 0.7rem; margin-right: 0.25rem; margin-top: 0.2rem; }
+        .config-item .price { font-family: 'Space Mono', monospace; font-weight: 800; color: var(--primary); font-size: 1rem; }
+        .config-item .actions { display: flex; gap: 0.3rem; }
+        .config-item .actions button {
+            padding: 0.4rem 0.7rem; border-radius: 6px;
+            border: 1px solid var(--border); background: white;
+            cursor: pointer; font-size: 0.75rem; font-weight: 600;
+            transition: all 0.15s; font-family: inherit;
+        }
+        .config-item .actions button.edit:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .config-item .actions button.del:hover { background: var(--error); color: white; border-color: var(--error); }
+
+        .empty-config { padding: 1.5rem; text-align: center; color: var(--text-secondary); font-size: 0.88rem; background: var(--bg); border-radius: 10px; }
+
+        .plan-loc-tabs { display: flex; gap: 0.4rem; margin-bottom: 1rem; flex-wrap: wrap; }
+        .plan-loc-tab {
+            padding: 0.45rem 0.95rem; border-radius: 7px;
+            font-size: 0.82rem; font-weight: 600;
+            cursor: pointer; border: 1.5px solid var(--border);
+            background: white; color: var(--text-secondary);
+            font-family: inherit;
+        }
+        .plan-loc-tab:hover { border-color: var(--primary); color: var(--primary); }
+        .plan-loc-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* HOME LANDING */
+        .hero-home {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white; padding: 4rem 2rem;
+            border-radius: 24px; text-align: center;
+            margin-bottom: 2rem; position: relative; overflow: hidden;
+        }
+        .hero-home::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,107,53,0.2), transparent 50%); }
+        .hero-home > * { position: relative; }
+        .hero-home h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; margin-bottom: 1rem; letter-spacing: -1px; }
+        .hero-home p { font-size: 1.1rem; opacity: 0.95; max-width: 600px; margin: 0 auto 2rem; }
+        .cta-home { background: var(--accent); color: white; padding: 1rem 2.5rem; border-radius: 12px; border: none; font-weight: 700; font-size: 1rem; cursor: pointer; font-family: inherit; box-shadow: 0 8px 24px rgba(255,107,53,0.4); transition: all 0.2s; }
+        .cta-home:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(255,107,53,0.5); }
+
+        .services-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
+        .service-overview-card { background: white; border-radius: 16px; padding: 1.75rem; text-align: center; box-shadow: 0 4px 16px var(--shadow); transition: all 0.3s; }
+        .service-overview-card:hover { transform: translateY(-4px); box-shadow: 0 12px 32px var(--shadow); }
+        .service-overview-card .ic { width: 60px; height: 60px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 14px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.7rem; }
+        .service-overview-card h3 { font-size: 1.05rem; margin-bottom: 0.4rem; }
+        .service-overview-card p { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; }
+
+        footer { text-align: center; padding: 2rem 1rem; color: var(--text-secondary); font-size: 0.85rem; }
+        footer strong { color: var(--primary); }
+        .footer-admin-link {
+            display: inline-block;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            opacity: 0.4;
+            margin-top: 0.5rem;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .footer-admin-link:hover { opacity: 0.8; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<!-- TOP HEADER -->
+<header class="top-header">
+    <div class="brand" id="brandClick">
+        <div class="logo-icon">C</div>
+        <div class="brand-text">
+            CELT
+            <small>Cooperativa de Tornquist</small>
+        </div>
+    </div>
+    <nav class="nav-tabs">
+        <button class="nav-tab active" data-page="home">Inicio</button>
+        <button class="nav-tab" data-page="solicitar">Solicitar</button>
+        <span class="admin-indicator" id="adminIndicator">🔓 Admin</span>
+        <button class="admin-logout" id="adminLogout" onclick="cerrarSesion()">Salir</button>
+    </nav>
+</header>
+
+<!-- ===== PAGE: HOME ===== -->
+<div class="page active" id="page-home">
+    <div class="container">
+        <div class="hero-home">
+            <h1>Conectamos tu comunidad</h1>
+            <p>Solicitá energía eléctrica, internet, TV digital, telefonía y servicios sociales en Tornquist y localidades vecinas, todo en un solo lugar.</p>
+            <button class="cta-home" onclick="goPage('solicitar')">Solicitar servicio →</button>
+        </div>
+
+        <h2 style="text-align:center;margin-bottom:0.5rem;font-size:1.5rem;font-weight:800;color:var(--text)">Nuestros servicios</h2>
+        <p style="text-align:center;color:var(--text-secondary);margin-bottom:2rem">Atendemos las necesidades de la comunidad serrana</p>
+
+        <div class="services-overview">
+            <div class="service-overview-card"><div class="ic">⚡</div><h3>Energía Eléctrica</h3><p>Conexiones nuevas, traslados, cambios de titular y reconexiones.</p></div>
+            <div class="service-overview-card"><div class="ic">🌐</div><h3>Internet</h3><p>Planes desde 15 hasta 500 Mbps con fibra óptica e inalámbrico.</p></div>
+            <div class="service-overview-card"><div class="ic">📺</div><h3>TV Digital · SENSA</h3><p>Plataforma SENSA con paquetes combinados con internet.</p></div>
+            <div class="service-overview-card"><div class="ic">📱</div><h3>Telefonía</h3><p>Telefonía celular con cobertura local cooperativa.</p></div>
+            <div class="service-overview-card"><div class="ic">🤝</div><h3>Servicios Sociales</h3><p>Apoyo comunitario, programas familiares y de adultos mayores.</p></div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== PAGE: SOLICITAR ===== -->
+<div class="page" id="page-solicitar">
+    <div class="container">
+        <div class="header">
+            <div class="logo">CELT</div>
+            <div class="subtitle">Solicitud de Servicios — Cooperativa Eléctrica Ltda. de Tornquist</div>
+        </div>
+
+        <div class="card" id="formCard">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+                <div class="step active" data-step="1"><div class="step-circle">1</div><div class="step-label">Ubicación</div></div>
+                <div class="step" data-step="2"><div class="step-circle">2</div><div class="step-label">Servicio</div></div>
+                <div class="step" data-step="3"><div class="step-circle">3</div><div class="step-label">Plan</div></div>
+                <div class="step" data-step="4"><div class="step-circle">4</div><div class="step-label">Datos</div></div>
+                <div class="step" data-step="5"><div class="step-circle">5</div><div class="step-label">Documentos</div></div>
+                <div class="step" data-step="6"><div class="step-circle">6</div><div class="step-label">Confirmar</div></div>
+            </div>
+
+            <div class="form-section active" id="section1">
+                <h2 class="section-title">¿Dónde necesitás el servicio?</h2>
+                <p class="section-description">Seleccioná tu localidad en el mapa o en la lista. Para zonas rurales, hacé click en el mapa para marcar la ubicación exacta.</p>
+                <div id="map"></div>
+                <div class="location-cards" id="locationCards"></div>
+            </div>
+
+            <div class="form-section" id="section2">
+                <h2 class="section-title">¿Qué servicio necesitás?</h2>
+                <p class="section-description">Mostramos solo los servicios disponibles en tu localidad.</p>
+                <div class="service-grid" id="serviceGrid"></div>
+            </div>
+
+            <div class="form-section" id="section3">
+                <h2 class="section-title" id="planTitle">Elegí tu plan</h2>
+                <p class="section-description" id="planDescription"></p>
+                <div id="planContent"></div>
+            </div>
+
+            <div class="form-section" id="section4">
+                <h2 class="section-title">Tus datos</h2>
+                <p class="section-description">Información de contacto y dirección donde se prestará el servicio.</p>
+                <div class="form-group">
+                    <label>Tipo de persona <span class="required">*</span></label>
+                    <select id="personType" required>
+                        <option value="">Seleccionar...</option>
+                        <option value="fisica">Persona Física</option>
+                        <option value="juridica">Persona Jurídica</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nombre completo / Razón social <span class="required">*</span></label>
+                    <input type="text" id="fullName" required placeholder="Ingresá tu nombre completo">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>DNI / CUIT <span class="required">*</span></label>
+                        <input type="text" id="dni" required placeholder="Ej: 12345678 o 20-12345678-9">
+                    </div>
+                    <div class="form-group">
+                        <label>Teléfono <span class="required">*</span></label>
+                        <input type="tel" id="phone" required placeholder="Ej: 291 1234567">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Email <span class="required">*</span></label>
+                    <input type="email" id="email" required placeholder="tu@email.com">
+                </div>
+                <div class="form-group">
+                    <label>Dirección del servicio <span class="required">*</span></label>
+                    <input type="text" id="address" required placeholder="Calle y número">
+                </div>
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observations" placeholder="Información adicional que quieras agregar..."></textarea>
+                </div>
+            </div>
+
+            <div class="form-section" id="section5">
+                <h2 class="section-title">Documentación requerida</h2>
+                <p class="section-description" id="docsDescription">Adjuntá los documentos necesarios.</p>
+                <div id="documentsContent"></div>
+            </div>
+
+            <div class="form-section" id="section6">
+                <h2 class="section-title">Confirmá tu solicitud</h2>
+                <p class="section-description">Revisá que todos los datos sean correctos antes de enviar.</p>
+                <div class="summary-grid" id="summaryContent"></div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="termsAccept" required>
+                    <label for="termsAccept">Acepto que los datos proporcionados son correctos y autorizo a CELT a procesarlos para la gestión de mi solicitud.</label>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button type="button" class="btn-secondary" id="prevBtn" onclick="previousStep()" style="display: none;">← Anterior</button>
+                <button type="button" class="btn-primary" id="nextBtn" onclick="nextStep()">Siguiente →</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== PAGE: LOGIN ADMIN (oculta) ===== -->
+<div class="page" id="page-login">
+    <div class="container-narrow">
+        <div class="login-card">
+            <div class="lock-icon">🔒</div>
+            <h2>Acceso de administración</h2>
+            <p>Ingresá la clave para acceder al panel.</p>
+            <div class="form-group" style="text-align: left;">
+                <input type="password" id="loginPassword" placeholder="••••••••" onkeypress="if(event.key==='Enter') hacerLogin()" autocomplete="off">
+            </div>
+            <div class="alert alert-error" id="loginError" style="display:none">Clave incorrecta. Intentá nuevamente.</div>
+            <div class="buttons">
+                <button class="btn-secondary" onclick="goPage('home')">Cancelar</button>
+                <button class="btn-primary" onclick="hacerLogin()">Ingresar</button>
+            </div>
+            <p class="login-hint">Tu sesión durará 30 minutos. Solo personal autorizado.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ===== PAGE: ADMIN ===== -->
+<div class="page" id="page-admin">
+    <div class="container-wide">
+        <div class="admin-header">
+            <h2 class="admin-title">📋 Panel de administración</h2>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                <button class="btn-export" onclick="exportarCSV()">⬇ Exportar CSV</button>
+            </div>
+        </div>
+
+        <!-- TABS DEL ADMIN -->
+        <div class="admin-tabs">
+            <button class="admin-tab active" data-pane="solicitudes">📋 Solicitudes</button>
+            <button class="admin-tab" data-pane="servicios">🛠 Servicios y Planes</button>
+            <button class="admin-tab" data-pane="localidades">📍 Localidades</button>
+        </div>
+
+        <!-- PANE: SOLICITUDES -->
+        <div class="admin-pane active" id="pane-solicitudes">
+            <div class="admin-stats">
+                <div class="stat-card s1"><div class="lbl">Total</div><div class="num" id="stTotal">0</div></div>
+                <div class="stat-card s2"><div class="lbl">Pendientes</div><div class="num" id="stPend">0</div></div>
+                <div class="stat-card s3"><div class="lbl">Completadas</div><div class="num" id="stDone">0</div></div>
+                <div class="stat-card s4"><div class="lbl">Localidades</div><div class="num" id="stLoc">0</div></div>
+            </div>
+
+            <div class="admin-filters">
+                <input type="text" id="adminSearch" placeholder="🔍 Buscar por nombre, expediente, DNI…">
+                <select id="adminFilterStatus">
+                    <option value="">Todos los estados</option>
+                    <option value="pending">Pendiente</option>
+                    <option value="progress">En proceso</option>
+                    <option value="done">Completada</option>
+                </select>
+                <select id="adminFilterService"></select>
+                <select id="adminFilterLoc"></select>
+            </div>
+
+            <div class="requests-table">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Expediente</th>
+                                <th>Solicitante</th>
+                                <th>Localidad</th>
+                                <th>Servicio</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reqTbody"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="emptyState" style="display:none">
+                    <div class="em">📭</div>
+                    <p style="margin-top:0.75rem">Aún no hay solicitudes registradas.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANE: SERVICIOS Y PLANES -->
+        <div class="admin-pane" id="pane-servicios">
+
+            <!-- SERVICIOS -->
+            <div class="config-section">
+                <div class="config-section-header">
+                    <div>
+                        <h3>🛠 Servicios disponibles</h3>
+                        <p>Servicios que la cooperativa ofrece a la comunidad.</p>
+                    </div>
+                    <button class="btn-add" onclick="abrirModalServicio()">+ Nuevo servicio</button>
+                </div>
+                <div class="config-list" id="serviciosList"></div>
+            </div>
+
+            <!-- PLANES INTERNET -->
+            <div class="config-section">
+                <div class="config-section-header">
+                    <div>
+                        <h3>🌐 Planes de Internet</h3>
+                        <p>Planes diferenciados por localidad. Seleccioná la localidad para editar sus planes.</p>
+                    </div>
+                    <button class="btn-add" onclick="abrirModalPlanInternet()">+ Nuevo plan</button>
+                </div>
+                <div class="plan-loc-tabs" id="planLocTabs"></div>
+                <div class="config-list" id="planesInternetList"></div>
+            </div>
+
+            <!-- PLANES TV -->
+            <div class="config-section">
+                <div class="config-section-header">
+                    <div>
+                        <h3>📺 Planes de TV Digital (SENSA)</h3>
+                        <p>Planes únicos disponibles para todas las localidades con cobertura.</p>
+                    </div>
+                    <button class="btn-add" onclick="abrirModalPlanTV()">+ Nuevo plan</button>
+                </div>
+                <div class="config-list" id="planesTVList"></div>
+            </div>
+
+            <!-- TIPOS ENERGÍA -->
+            <div class="config-section">
+                <div class="config-section-header">
+                    <div>
+                        <h3>⚡ Tipos de trámite eléctrico</h3>
+                        <p>Tipos de solicitud disponibles para el servicio de energía eléctrica.</p>
+                    </div>
+                    <button class="btn-add" onclick="abrirModalTipoEnergia()">+ Nuevo tipo</button>
+                </div>
+                <div class="config-list" id="tiposEnergiaList"></div>
+            </div>
+
+        </div>
+
+        <!-- PANE: LOCALIDADES -->
+        <div class="admin-pane" id="pane-localidades">
+            <div class="config-section">
+                <div class="config-section-header">
+                    <div>
+                        <h3>📍 Localidades de cobertura</h3>
+                        <p>Localidades donde CELT brinda servicios. Cada una define qué servicios están disponibles.</p>
+                    </div>
+                    <button class="btn-add" onclick="abrirModalLocalidad()">+ Nueva localidad</button>
+                </div>
+                <div class="config-list" id="localidadesList"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- MODAL DETALLE SOLICITUD -->
+<div class="modal-bg" id="modalDetail"><div class="modal-card" id="modalDetailContent"></div></div>
+
+<!-- MODAL EDICIÓN GENÉRICO -->
+<div class="modal-bg" id="modalEdit"><div class="modal-card" id="modalEditContent"></div></div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
+
+<footer>
+    <p><strong>CELT</strong> · Cooperativa Eléctrica Limitada de Tornquist</p>
+    <p style="margin-top:0.4rem">Energía · Internet · TV Digital · Telefonía · Servicios Sociales</p>
+    <a class="footer-admin-link" onclick="goPage('login')">Personal autorizado</a>
+</footer>
+
+<script>
+// ============================================================
+// CONFIGURACIÓN INICIAL (defaults)
+// ============================================================
+const DEFAULT_LOCATIONS = [
+    { id: 'tornquist', name: 'Tornquist', coords: [-38.09982640486664, -62.22519990242877], services: ['energia', 'internet', 'tv_digital', 'servicios_sociales', 'telefonia'] },
+    { id: 'villa_ventana', name: 'Villa Ventana', coords: [-38.080887117997094, -61.929334645783634], services: ['energia', 'internet', 'tv_digital', 'servicios_sociales', 'telefonia'] },
+    { id: 'la_gruta', name: 'La Gruta', coords: [-38.0600342641131, -62.07664324367337], services: ['energia', 'internet', 'tv_digital', 'servicios_sociales', 'telefonia'] },
+    { id: 'san_andres', name: 'San Andrés de las Sierras', coords: [-38.06435305423368, -62.078808485113164], services: ['energia', 'internet', 'servicios_sociales', 'telefonia'] },
+    { id: 'tres_picos', name: 'Tres Picos', coords: [-38.28826938610846, -62.208421420042704], services: ['energia', 'servicios_sociales', 'telefonia'] },
+    { id: 'zona_rural', name: 'Zona Rural', coords: null, services: ['energia', 'internet', 'servicios_sociales', 'telefonia'] }
+];
+
+const DEFAULT_SERVICES = {
+    energia: { name: 'Energía Eléctrica', icon: '⚡', kind: 'types' },
+    internet: { name: 'Internet', icon: '🌐', kind: 'plans_loc' },
+    tv_digital: { name: 'TV Digital (Sensa)', icon: '📺', kind: 'plans' },
+    servicios_sociales: { name: 'Servicios Sociales', icon: '🤝', kind: 'simple' },
+    telefonia: { name: 'Telefonía Celular', icon: '📱', kind: 'simple' }
+};
+
+const DEFAULT_INTERNET_PLANS = {
+    'tornquist': [
+        { id: 'basic_30', name: 'Internet BASIC', speed: '30 Mbps', price: 27100 },
+        { id: 'max_60', name: 'Internet MAX', speed: '60 Mbps', price: 33800 },
+        { id: 'enterprise_100', name: 'Internet ENTERPRISE', speed: '100 Mbps', price: 40000 },
+        { id: 'elite_300', name: 'Internet ELITE', speed: '300 Mbps', price: 46700 },
+        { id: 'internet_500', name: 'Internet', speed: '500 Mbps', price: 51300 }
+    ],
+    'villa_ventana': [
+        { id: 'basic_30', name: 'Internet BASIC', speed: '30 Mbps', price: 27100 },
+        { id: 'max_60', name: 'Internet MAX', speed: '60 Mbps', price: 33800 },
+        { id: 'enterprise_100', name: 'Internet ENTERPRISE', speed: '100 Mbps', price: 40000 },
+        { id: 'elite_300', name: 'Internet ELITE', speed: '300 Mbps', price: 46700 },
+        { id: 'internet_500', name: 'Internet', speed: '500 Mbps', price: 51300 }
+    ],
+    'la_gruta': [
+        { id: 'basic_30', name: 'Internet BASIC', speed: '30 Mbps', price: 27100 },
+        { id: 'max_60', name: 'Internet MAX', speed: '60 Mbps', price: 33800 },
+        { id: 'enterprise_100', name: 'Internet ENTERPRISE', speed: '100 Mbps', price: 40000 },
+        { id: 'elite_300', name: 'Internet ELITE', speed: '300 Mbps', price: 46700 },
+        { id: 'internet_500', name: 'Internet', speed: '500 Mbps', price: 51300 }
+    ],
+    'san_andres': [
+        { id: 'internet_15', name: 'Internet', speed: '15 Mbps', price: 25800 },
+        { id: 'internet_30', name: 'Internet', speed: '30 Mbps', price: 27100 }
+    ],
+    'zona_rural': [
+        { id: 'internet_15', name: 'Internet', speed: '15 Mbps', price: 25800 },
+        { id: 'internet_30', name: 'Internet', speed: '30 Mbps', price: 27100 }
+    ]
+};
+
+const DEFAULT_TV_PLANS = [
+    { id: 'sensa_solo', name: 'Abono SENSA', speed: 'Sin internet', price: 27800 },
+    { id: 'sensa_30', name: 'SENSA + Internet 30 Mbps', speed: '30 Mbps', price: 20700 },
+    { id: 'sensa_60', name: 'SENSA + Internet 60 Mbps', speed: '60 Mbps', price: 18800 },
+    { id: 'sensa_100', name: 'SENSA + Internet 100 Mbps', speed: '100 Mbps', price: 18500 },
+    { id: 'sensa_300', name: 'SENSA + Internet 300 Mbps', speed: '300 Mbps', price: 17700 },
+    { id: 'sensa_500', name: 'SENSA + Internet 500 Mbps', speed: '500 Mbps', price: 16100 }
+];
+
+const DEFAULT_ENERGIA_TYPES = [
+    { id: 'nueva_conexion', name: 'Nueva Conexión', description: 'Primera instalación del servicio eléctrico' },
+    { id: 'cambio_titular', name: 'Cambio de Titular', description: 'Transferencia del servicio a nuevo titular' },
+    { id: 'aumento_potencia', name: 'Aumento de Potencia', description: 'Incremento de la capacidad eléctrica' },
+    { id: 'traslado_medidor', name: 'Traslado de Medidor', description: 'Reubicación del medidor eléctrico' },
+    { id: 'reconexion', name: 'Reconexión', description: 'Restablecimiento del servicio' }
+];
+
+// ============================================================
+// PERSISTENCIA EN MEMORIA (cargar / guardar)
+// El estado persiste durante la sesión del navegador.
+// ============================================================
+let LOCATIONS, SERVICES, INTERNET_PLANS, TV_PLANS, ENERGIA_TYPES;
+
+function cargarConfig() {
+    LOCATIONS = JSON.parse(JSON.stringify(DEFAULT_LOCATIONS));
+    SERVICES = JSON.parse(JSON.stringify(DEFAULT_SERVICES));
+    INTERNET_PLANS = JSON.parse(JSON.stringify(DEFAULT_INTERNET_PLANS));
+    TV_PLANS = JSON.parse(JSON.stringify(DEFAULT_TV_PLANS));
+    ENERGIA_TYPES = JSON.parse(JSON.stringify(DEFAULT_ENERGIA_TYPES));
+}
+cargarConfig();
+
+// ============================================================
+// AUTENTICACIÓN ADMIN
+// ============================================================
+const ADMIN_PASSWORD = 'celt2026'; // ← cambiable: clave del panel admin
+const SESSION_DURATION_MIN = 30;
+let adminSession = { active: false, expiresAt: null };
+let secretClickCount = 0;
+let secretClickTimer;
+
+function isAdminLogged() {
+    if (!adminSession.active) return false;
+    if (Date.now() > adminSession.expiresAt) {
+        adminSession.active = false;
+        return false;
+    }
+    return true;
+}
+
+function hacerLogin() {
+    const pwd = document.getElementById('loginPassword').value;
+    const errorBox = document.getElementById('loginError');
+    if (pwd === ADMIN_PASSWORD) {
+        adminSession.active = true;
+        adminSession.expiresAt = Date.now() + SESSION_DURATION_MIN * 60 * 1000;
+        document.getElementById('loginPassword').value = '';
+        errorBox.style.display = 'none';
+        document.getElementById('adminIndicator').classList.add('show');
+        document.getElementById('adminLogout').classList.add('show');
+        goPage('admin');
+    } else {
+        errorBox.style.display = 'block';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginPassword').focus();
+    }
+}
+
+function cerrarSesion() {
+    adminSession.active = false;
+    adminSession.expiresAt = null;
+    document.getElementById('adminIndicator').classList.remove('show');
+    document.getElementById('adminLogout').classList.remove('show');
+    goPage('home');
+}
+
+// Easter egg: 5 clicks rápidos en el logo abren el login
+document.getElementById('brandClick').addEventListener('click', () => {
+    secretClickCount++;
+    clearTimeout(secretClickTimer);
+    secretClickTimer = setTimeout(() => secretClickCount = 0, 1500);
+    if (secretClickCount >= 5) {
+        secretClickCount = 0;
+        if (isAdminLogged()) goPage('admin');
+        else goPage('login');
+    }
+});
+
+// Atajo de teclado: Ctrl+Shift+A → login admin
+document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        if (isAdminLogged()) goPage('admin');
+        else goPage('login');
+    }
+});
+
+// ============================================================
+// ESTADO FORMULARIO
+// ============================================================
+let appState = {
+    currentStep: 1,
+    selectedLocation: null,
+    selectedService: null,
+    selectedPlan: null,
+    selectedType: null,
+    ruralCoords: null,
+    formData: {},
+    uploadedFiles: {}
+};
+let map, marker, mapInitialized = false;
+let solicitudes = [];
+let currentPlanLocTab = null; // localidad activa en el editor de planes
+
+// ============================================================
+// NAVEGACIÓN ENTRE PÁGINAS
+// ============================================================
+document.querySelectorAll('.nav-tab').forEach(t => {
+    t.addEventListener('click', () => goPage(t.dataset.page));
+});
+function goPage(p) {
+    // Bloquear acceso directo a admin sin sesión
+    if (p === 'admin' && !isAdminLogged()) {
+        p = 'login';
+    }
+    document.querySelectorAll('.page').forEach(pg => pg.classList.remove('active'));
+    document.getElementById('page-' + p).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.page === p));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (p === 'solicitar') {
+        if (!mapInitialized) {
+            setTimeout(() => { initMap(); renderLocationCards(); mapInitialized = true; }, 100);
+        } else {
+            // Reinicializar el mapa si las localidades cambiaron
+            setTimeout(() => { reloadMapMarkers(); renderLocationCards(); }, 50);
+        }
+    }
+    if (p === 'admin') {
+        renderAdmin();
+    }
+    if (p === 'login') {
+        setTimeout(() => document.getElementById('loginPassword').focus(), 100);
+    }
+}
+
+// ============================================================
+// MAPA
+// ============================================================
+let mapMarkers = [];
+function initMap() {
+    map = L.map('map').setView([-38.1, -62.1], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    reloadMapMarkers();
+    map.on('click', function(e) {
+        if (appState.selectedLocation === 'zona_rural' || (LOCATIONS.find(l => l.id === appState.selectedLocation)?.coords === null)) {
+            if (marker) map.removeLayer(marker);
+            marker = L.marker(e.latlng).addTo(map);
+            marker.bindPopup('<b>Ubicación seleccionada</b>').openPopup();
+            appState.ruralCoords = e.latlng;
+        }
+    });
+}
+
+function reloadMapMarkers() {
+    if (!map) return;
+    mapMarkers.forEach(m => map.removeLayer(m));
+    mapMarkers = [];
+    LOCATIONS.forEach(loc => {
+        if (loc.coords) {
+            const m = L.marker(loc.coords).addTo(map);
+            m.bindPopup(`<b>${loc.name}</b>`);
+            m.on('click', () => selectLocation(loc.id));
+            mapMarkers.push(m);
+        }
+    });
+}
+
+function renderLocationCards() {
+    const container = document.getElementById('locationCards');
+    container.innerHTML = LOCATIONS.map(loc => `
+        <div class="location-card ${appState.selectedLocation === loc.id ? 'selected' : ''}" onclick="selectLocation('${loc.id}')">
+            <div class="location-name">${loc.name}</div>
+            <div class="location-services">${loc.services.map(s => SERVICES[s]?.icon || '').join(' ')}</div>
+        </div>
+    `).join('');
+}
+
+function selectLocation(locationId) {
+    appState.selectedLocation = locationId;
+    appState.selectedService = null;
+    appState.selectedPlan = null;
+    const location = LOCATIONS.find(l => l.id === locationId);
+    if (location.coords) {
+        map.setView(location.coords, 13);
+        if (marker) map.removeLayer(marker);
+        marker = L.marker(location.coords).addTo(map);
+        marker.bindPopup(`<b>${location.name}</b>`).openPopup();
+    }
+    renderLocationCards();
+}
+
+// ============================================================
+// SERVICIOS (formulario)
+// ============================================================
+function renderServices() {
+    const location = LOCATIONS.find(l => l.id === appState.selectedLocation);
+    const container = document.getElementById('serviceGrid');
+    container.innerHTML = location.services.map(serviceId => {
+        const service = SERVICES[serviceId];
+        if (!service) return '';
+        return `
+            <div class="service-card ${appState.selectedService === serviceId ? 'selected' : ''}" onclick="selectService('${serviceId}')">
+                <div class="service-icon">${service.icon}</div>
+                <div class="service-name">${service.name}</div>
+            </div>
+        `;
+    }).join('');
+}
+function selectService(serviceId) {
+    appState.selectedService = serviceId;
+    appState.selectedPlan = null;
+    appState.selectedType = null;
+    renderServices();
+}
+
+// ============================================================
+// PLANES Y TIPOS (formulario)
+// ============================================================
+function renderPlansOrTypes() {
+    const container = document.getElementById('planContent');
+    const title = document.getElementById('planTitle');
+    const description = document.getElementById('planDescription');
+    const service = SERVICES[appState.selectedService];
+    if (!service) return;
+
+    if (service.kind === 'types' && appState.selectedService === 'energia') {
+        title.textContent = 'Tipo de solicitud';
+        description.textContent = 'Seleccioná el tipo de servicio eléctrico que necesitás';
+        container.innerHTML = `
+            <div class="plan-selector">
+                ${ENERGIA_TYPES.map(type => `
+                    <div class="plan-card ${appState.selectedType === type.id ? 'selected' : ''}" onclick="selectEnergiaType('${type.id}')">
+                        <div class="plan-info">
+                            <div class="plan-name">${type.name}</div>
+                            <div class="plan-speed">${type.description}</div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    } else if (service.kind === 'plans_loc') {
+        title.textContent = `Elegí tu plan de ${service.name}`;
+        description.textContent = 'Velocidades disponibles según tu localidad';
+        const plans = INTERNET_PLANS[appState.selectedLocation] || [];
+        container.innerHTML = plans.length === 0
+            ? `<div class="alert alert-warning">No hay planes definidos para esta localidad. Contactá con la cooperativa.</div>`
+            : `<div class="plan-selector">
+                ${plans.map(plan => `
+                    <div class="plan-card ${appState.selectedPlan === plan.id ? 'selected' : ''}" onclick="selectPlan('${plan.id}')">
+                        <div class="plan-info">
+                            <div class="plan-name">${plan.name}</div>
+                            <div class="plan-speed">${plan.speed}</div>
+                        </div>
+                        <div class="plan-price">$${plan.price.toLocaleString('es-AR')}</div>
+                    </div>
+                `).join('')}
+            </div>`;
+    } else if (service.kind === 'plans') {
+        title.textContent = `Elegí tu plan de ${service.name}`;
+        description.textContent = 'Planes disponibles';
+        container.innerHTML = `
+            <div class="plan-selector">
+                ${TV_PLANS.map(plan => `
+                    <div class="plan-card ${appState.selectedPlan === plan.id ? 'selected' : ''}" onclick="selectPlan('${plan.id}')">
+                        <div class="plan-info">
+                            <div class="plan-name">${plan.name}</div>
+                            <div class="plan-speed">${plan.speed}</div>
+                        </div>
+                        <div class="plan-price">$${plan.price.toLocaleString('es-AR')}</div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    } else {
+        title.textContent = 'Confirmar servicio';
+        description.textContent = '';
+        container.innerHTML = `<div class="alert alert-info">Este servicio no requiere selección de plan. Hacé click en "Siguiente" para continuar.</div>`;
+        appState.selectedPlan = 'default';
+    }
+}
+function selectEnergiaType(typeId) { appState.selectedType = typeId; renderPlansOrTypes(); }
+function selectPlan(planId) { appState.selectedPlan = planId; renderPlansOrTypes(); }
+
+// ============================================================
+// DOCUMENTACIÓN
+// ============================================================
+function renderDocuments() {
+    const container = document.getElementById('documentsContent');
+    const description = document.getElementById('docsDescription');
+    let requiredDocs = [];
+
+    if (appState.selectedService === 'energia') {
+        description.textContent = 'Para el servicio eléctrico necesitamos la siguiente documentación:';
+        requiredDocs = [
+            { id: 'dni_frente', label: 'DNI - Frente', required: true },
+            { id: 'dni_dorso', label: 'DNI - Dorso', required: true },
+            { id: 'titulo_propiedad', label: 'Escritura / Declaratoria de herederos / Boleto / Contrato', required: true, info: 'Si el título no incluye la dirección, adjuntá también la plancheta catastral' },
+            { id: 'plancheta', label: 'Plancheta Catastral', required: false, info: 'Solo si el título no incluye la dirección' },
+            { id: 'contrato_social', label: 'Contrato o Estatuto Social', required: false, info: 'Solo para personas jurídicas' }
+        ];
+    } else {
+        description.textContent = 'Necesitamos solo tu DNI para este servicio.';
+        requiredDocs = [
+            { id: 'dni_frente', label: 'DNI - Frente', required: true },
+            { id: 'dni_dorso', label: 'DNI - Dorso', required: true }
+        ];
+    }
+
+    container.innerHTML = requiredDocs.map(doc => `
+        <div class="form-group">
+            <label>${doc.label} ${doc.required ? '<span class="required">*</span>' : '(Opcional)'}</label>
+            ${doc.info ? `<div class="alert alert-info" style="margin-bottom: 0.5rem; font-size: 0.85rem;">${doc.info}</div>` : ''}
+            <div class="file-upload" id="upload-${doc.id}"
+                 ondrop="handleDrop(event, '${doc.id}')"
+                 ondragover="handleDragOver(event)"
+                 ondragleave="handleDragLeave(event)"
+                 onclick="document.getElementById('file-${doc.id}').click()">
+                <div class="file-upload-icon">📎</div>
+                <div>Hacé click o arrastrá el archivo aquí</div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.4rem;">PDF, JPG, PNG · Máx. 5MB</div>
+            </div>
+            <input type="file" id="file-${doc.id}" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="handleFileSelect(event, '${doc.id}')">
+            <div class="file-list" id="files-${doc.id}"></div>
+        </div>
+    `).join('');
+
+    Object.entries(appState.uploadedFiles).forEach(([docId, file]) => {
+        const cont = document.getElementById('files-' + docId);
+        if (cont) cont.innerHTML = `<div class="file-item"><span>📄 ${file.name} (${(file.size/1024).toFixed(1)} KB)</span><button onclick="removeFile('${docId}')">Eliminar</button></div>`;
+    });
+}
+
+function handleDrop(e, docId) {
+    e.preventDefault(); e.stopPropagation();
+    document.getElementById('upload-' + docId).classList.remove('dragover');
+    if (e.dataTransfer.files.length > 0) processFile(e.dataTransfer.files[0], docId);
+}
+function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('dragover'); }
+function handleDragLeave(e) { e.currentTarget.classList.remove('dragover'); }
+function handleFileSelect(e, docId) { const file = e.target.files[0]; if (file) processFile(file, docId); }
+function processFile(file, docId) {
+    if (file.size > 5 * 1024 * 1024) { alert('El archivo es demasiado grande. Máximo 5MB.'); return; }
+    const validTypes = ['application/pdf','image/jpeg','image/png','image/jpg'];
+    if (!validTypes.includes(file.type)) { alert('Tipo de archivo no válido. Solo PDF, JPG o PNG.'); return; }
+    appState.uploadedFiles[docId] = file;
+    document.getElementById('files-' + docId).innerHTML = `<div class="file-item"><span>📄 ${file.name} (${(file.size/1024).toFixed(1)} KB)</span><button onclick="removeFile('${docId}')">Eliminar</button></div>`;
+}
+function removeFile(docId) {
+    delete appState.uploadedFiles[docId];
+    const list = document.getElementById('files-' + docId);
+    if (list) list.innerHTML = '';
+    const inp = document.getElementById('file-' + docId);
+    if (inp) inp.value = '';
+}
+
+// ============================================================
+// RESUMEN
+// ============================================================
+function generateSummary() {
+    const location = LOCATIONS.find(l => l.id === appState.selectedLocation);
+    const service = SERVICES[appState.selectedService];
+    let planInfo = '';
+    if (service?.kind === 'plans_loc') {
+        const plan = (INTERNET_PLANS[appState.selectedLocation] || []).find(p => p.id === appState.selectedPlan);
+        planInfo = plan ? `${plan.name} (${plan.speed}) — $${plan.price.toLocaleString('es-AR')}` : '';
+    } else if (service?.kind === 'plans') {
+        const plan = TV_PLANS.find(p => p.id === appState.selectedPlan);
+        planInfo = plan ? `${plan.name} — $${plan.price.toLocaleString('es-AR')}` : '';
+    } else if (service?.kind === 'types') {
+        const type = ENERGIA_TYPES.find(t => t.id === appState.selectedType);
+        planInfo = type ? type.name : '';
+    }
+    const summary = [
+        { label: 'Localidad', value: location.name },
+        { label: 'Servicio', value: service.name }
+    ];
+    if (planInfo) summary.push({ label: 'Plan / Tipo', value: planInfo });
+    if (appState.ruralCoords) summary.push({ label: 'Coordenadas', value: `${appState.ruralCoords.lat.toFixed(6)}, ${appState.ruralCoords.lng.toFixed(6)}` });
+    summary.push(
+        { label: 'Tipo de persona', value: document.getElementById('personType').selectedOptions[0].text },
+        { label: 'Nombre', value: document.getElementById('fullName').value },
+        { label: 'DNI/CUIT', value: document.getElementById('dni').value },
+        { label: 'Email', value: document.getElementById('email').value },
+        { label: 'Teléfono', value: document.getElementById('phone').value },
+        { label: 'Dirección', value: document.getElementById('address').value }
+    );
+    const obs = document.getElementById('observations').value;
+    if (obs) summary.push({ label: 'Observaciones', value: obs });
+    const filesCount = Object.keys(appState.uploadedFiles).length;
+    summary.push({ label: 'Archivos adjuntos', value: `${filesCount} archivo(s)` });
+    document.getElementById('summaryContent').innerHTML = summary.map(item =>
+        `<div class="summary-item"><span class="summary-label">${item.label}</span><span class="summary-value">${item.value}</span></div>`
+    ).join('');
+}
+
+// ============================================================
+// NAVEGACIÓN PASOS
+// ============================================================
+function nextStep() {
+    if (!validateCurrentStep()) return;
+    if (appState.currentStep < 6) {
+        appState.currentStep++;
+        updateStepDisplay();
+        if (appState.currentStep === 2) renderServices();
+        else if (appState.currentStep === 3) renderPlansOrTypes();
+        else if (appState.currentStep === 5) renderDocuments();
+        else if (appState.currentStep === 6) generateSummary();
+    } else {
+        submitForm();
+    }
+}
+function previousStep() {
+    if (appState.currentStep > 1) {
+        appState.currentStep--;
+        updateStepDisplay();
+    }
+}
+function updateStepDisplay() {
+    document.querySelectorAll('.form-section').forEach((section, index) => {
+        section.classList.toggle('active', index + 1 === appState.currentStep);
+    });
+    document.querySelectorAll('.step').forEach((step, index) => {
+        const stepNum = index + 1;
+        step.classList.remove('active', 'completed');
+        if (stepNum === appState.currentStep) step.classList.add('active');
+        else if (stepNum < appState.currentStep) step.classList.add('completed');
+    });
+    const progress = ((appState.currentStep - 1) / 5) * 100;
+    document.getElementById('progressFill').style.width = `${progress}%`;
+    document.getElementById('prevBtn').style.display = appState.currentStep > 1 ? 'block' : 'none';
+    document.getElementById('nextBtn').textContent = appState.currentStep === 6 ? 'Enviar Solicitud ✓' : 'Siguiente →';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function validateCurrentStep() {
+    if (appState.currentStep === 1) {
+        if (!appState.selectedLocation) { alert('Por favor seleccioná una localidad'); return false; }
+        const loc = LOCATIONS.find(l => l.id === appState.selectedLocation);
+        if (loc.coords === null && !appState.ruralCoords) { alert('Por favor marcá en el mapa la ubicación exacta'); return false; }
+    } else if (appState.currentStep === 2) {
+        if (!appState.selectedService) { alert('Por favor seleccioná un servicio'); return false; }
+    } else if (appState.currentStep === 3) {
+        const service = SERVICES[appState.selectedService];
+        if ((service.kind === 'plans' || service.kind === 'plans_loc') && !appState.selectedPlan) { alert('Por favor seleccioná un plan'); return false; }
+        if (service.kind === 'types' && !appState.selectedType) { alert('Por favor seleccioná el tipo de solicitud'); return false; }
+    } else if (appState.currentStep === 4) {
+        const requiredFields = ['personType', 'fullName', 'dni', 'email', 'phone', 'address'];
+        for (let field of requiredFields) {
+            const value = document.getElementById(field).value.trim();
+            if (!value) { alert('Por favor completá todos los campos obligatorios'); document.getElementById(field).focus(); return false; }
+        }
+        const email = document.getElementById('email').value;
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Por favor ingresá un email válido'); return false; }
+    } else if (appState.currentStep === 5) {
+        const requiredDocs = ['dni_frente', 'dni_dorso'];
+        if (appState.selectedService === 'energia') requiredDocs.push('titulo_propiedad');
+        for (let doc of requiredDocs) {
+            if (!appState.uploadedFiles[doc]) { alert('Por favor adjuntá todos los documentos obligatorios'); return false; }
+        }
+    } else if (appState.currentStep === 6) {
+        if (!document.getElementById('termsAccept').checked) { alert('Por favor aceptá los términos para continuar'); return false; }
+    }
+    return true;
+}
+
+// ============================================================
+// ENVÍO
+// ============================================================
+async function submitForm() {
+    document.getElementById('loadingOverlay').classList.add('active');
+    try {
+        await new Promise(r => setTimeout(r, 1000));
+        const ref = 'CELT-' + new Date().getFullYear() + '-' + String(Math.floor(100000 + Math.random() * 899999));
+        const location = LOCATIONS.find(l => l.id === appState.selectedLocation);
+        const service = SERVICES[appState.selectedService];
+        let planText = '';
+        if (service.kind === 'plans_loc') {
+            const plan = (INTERNET_PLANS[appState.selectedLocation] || []).find(p => p.id === appState.selectedPlan);
+            planText = plan ? `${plan.name} (${plan.speed}) - $${plan.price.toLocaleString('es-AR')}` : '';
+        } else if (service.kind === 'plans') {
+            const plan = TV_PLANS.find(p => p.id === appState.selectedPlan);
+            planText = plan ? `${plan.name} - $${plan.price.toLocaleString('es-AR')}` : '';
+        } else if (service.kind === 'types') {
+            const t = ENERGIA_TYPES.find(t => t.id === appState.selectedType);
+            planText = t ? t.name : '';
+        }
+        const sol = {
+            ref,
+            fecha: new Date().toISOString(),
+            locationId: appState.selectedLocation,
+            locationName: location.name,
+            serviceId: appState.selectedService,
+            serviceName: service.name,
+            plan: planText,
+            ruralCoords: appState.ruralCoords ? `${appState.ruralCoords.lat.toFixed(6)},${appState.ruralCoords.lng.toFixed(6)}` : '',
+            personType: document.getElementById('personType').value,
+            fullName: document.getElementById('fullName').value,
+            dni: document.getElementById('dni').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value,
+            address: document.getElementById('address').value,
+            observations: document.getElementById('observations').value,
+            archivos: Object.entries(appState.uploadedFiles).map(([k,f]) => `${k}: ${f.name}`).join(' | '),
+            estado: 'pending'
+        };
+        solicitudes.unshift(sol);
+        showSuccess(ref);
+    } catch (err) {
+        console.error(err);
+        alert('Hubo un error. Intentá nuevamente.');
+    } finally {
+        document.getElementById('loadingOverlay').classList.remove('active');
+    }
+}
+
+function showSuccess(ref) {
+    const card = document.getElementById('formCard');
+    card.innerHTML = `
+        <div class="success-message">
+            <div class="success-icon">✅</div>
+            <h2 class="success-title">¡Solicitud enviada con éxito!</h2>
+            <p class="success-text">
+                Hemos recibido tu solicitud. Recibirás un email de confirmación a
+                <strong>${document.getElementById('email')?.value || 'tu correo'}</strong>
+                con el detalle y los próximos pasos.
+            </p>
+            <div class="tracking-num">${ref}</div>
+            <div style="margin-top:2rem;display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap">
+                <button class="btn-primary" onclick="resetForm()" style="flex:0">Nueva Solicitud</button>
+            </div>
+        </div>
+    `;
+}
+function resetForm() { location.reload(); }
+
+// ============================================================
+// ADMIN: SOLICITUDES
+// ============================================================
+function poblarFiltros() {
+    const fLoc = document.getElementById('adminFilterLoc');
+    fLoc.innerHTML = '<option value="">Todas las localidades</option>' +
+        LOCATIONS.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+    const fSrv = document.getElementById('adminFilterService');
+    fSrv.innerHTML = '<option value="">Todos los servicios</option>' +
+        Object.entries(SERVICES).map(([id, s]) => `<option value="${id}">${s.icon} ${s.name}</option>`).join('');
+}
+
+function renderAdmin() {
+    poblarFiltros();
+    let lista = [...solicitudes];
+    const search = document.getElementById('adminSearch').value.toLowerCase();
+    const fStatus = document.getElementById('adminFilterStatus').value;
+    const fService = document.getElementById('adminFilterService').value;
+    const fLoc = document.getElementById('adminFilterLoc').value;
+    if (search) {
+        lista = lista.filter(s =>
+            s.fullName.toLowerCase().includes(search) ||
+            s.ref.toLowerCase().includes(search) ||
+            s.dni.toLowerCase().includes(search)
+        );
+    }
+    if (fStatus) lista = lista.filter(s => s.estado === fStatus);
+    if (fService) lista = lista.filter(s => s.serviceId === fService);
+    if (fLoc) lista = lista.filter(s => s.locationId === fLoc);
+
+    const tbody = document.getElementById('reqTbody');
+    tbody.innerHTML = '';
+    if (lista.length === 0) {
+        document.getElementById('emptyState').style.display = 'block';
+    } else {
+        document.getElementById('emptyState').style.display = 'none';
+        lista.forEach(s => {
+            const idx = solicitudes.indexOf(s);
+            const fecha = new Date(s.fecha).toLocaleDateString('es-AR') + ' ' +
+                          new Date(s.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+            const statusLbl = { pending: 'Pendiente', progress: 'En proceso', done: 'Completada' }[s.estado];
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><span class="ref-num">${s.ref}</span></td>
+                <td>${s.fullName}<br><span style="font-size:0.78rem;color:var(--text-secondary)">${s.dni}</span></td>
+                <td>${s.locationName}</td>
+                <td>${SERVICES[s.serviceId]?.icon || ''} ${s.serviceName}</td>
+                <td style="font-size:0.83rem">${fecha}</td>
+                <td><span class="status-badge status-${s.estado}">${statusLbl}</span></td>
+                <td><div class="table-actions">
+                    <button onclick="verDetalle(${idx})">Ver</button>
+                    <button onclick="cambiarEstado(${idx},'progress')" title="En proceso">⏳</button>
+                    <button onclick="cambiarEstado(${idx},'done')" title="Completar">✓</button>
+                    <button class="del" onclick="eliminarSol(${idx})" title="Eliminar">🗑</button>
+                </div></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+    document.getElementById('stTotal').textContent = solicitudes.length;
+    document.getElementById('stPend').textContent = solicitudes.filter(s => s.estado === 'pending').length;
+    document.getElementById('stDone').textContent = solicitudes.filter(s => s.estado === 'done').length;
+    document.getElementById('stLoc').textContent = new Set(solicitudes.map(s => s.locationId)).size;
+}
+
+document.getElementById('adminSearch').addEventListener('input', renderAdmin);
+document.getElementById('adminFilterStatus').addEventListener('change', renderAdmin);
+document.getElementById('adminFilterService').addEventListener('change', renderAdmin);
+document.getElementById('adminFilterLoc').addEventListener('change', renderAdmin);
+
+function cambiarEstado(idx, nuevo) { solicitudes[idx].estado = nuevo; renderAdmin(); }
+function eliminarSol(idx) {
+    if (confirm('¿Eliminar esta solicitud? Esta acción no se puede deshacer.')) {
+        solicitudes.splice(idx, 1);
+        renderAdmin();
+    }
+}
+function verDetalle(idx) {
+    const s = solicitudes[idx];
+    const fecha = new Date(s.fecha).toLocaleString('es-AR');
+    const statusLbl = { pending: 'Pendiente', progress: 'En proceso', done: 'Completada' }[s.estado];
+    const personTypeLbl = s.personType === 'fisica' ? 'Persona Física' : 'Persona Jurídica';
+    document.getElementById('modalDetailContent').innerHTML = `
+        <h3>📋 Expediente <span class="ref-num">${s.ref}</span></h3>
+        <div class="summary-grid">
+            <div class="summary-item"><span class="summary-label">Estado</span><span class="summary-value"><span class="status-badge status-${s.estado}">${statusLbl}</span></span></div>
+            <div class="summary-item"><span class="summary-label">Fecha</span><span class="summary-value">${fecha}</span></div>
+            <div class="summary-item"><span class="summary-label">Localidad</span><span class="summary-value">${s.locationName}</span></div>
+            <div class="summary-item"><span class="summary-label">Servicio</span><span class="summary-value">${SERVICES[s.serviceId]?.icon || ''} ${s.serviceName}</span></div>
+            ${s.plan ? `<div class="summary-item"><span class="summary-label">Plan / Tipo</span><span class="summary-value">${s.plan}</span></div>` : ''}
+            ${s.ruralCoords ? `<div class="summary-item"><span class="summary-label">Coordenadas</span><span class="summary-value">${s.ruralCoords}</span></div>` : ''}
+            <div class="summary-item"><span class="summary-label">Solicitante</span><span class="summary-value">${s.fullName}</span></div>
+            <div class="summary-item"><span class="summary-label">Tipo persona</span><span class="summary-value">${personTypeLbl}</span></div>
+            <div class="summary-item"><span class="summary-label">DNI/CUIT</span><span class="summary-value">${s.dni}</span></div>
+            <div class="summary-item"><span class="summary-label">Email</span><span class="summary-value">${s.email}</span></div>
+            <div class="summary-item"><span class="summary-label">Teléfono</span><span class="summary-value">${s.phone}</span></div>
+            <div class="summary-item"><span class="summary-label">Dirección</span><span class="summary-value">${s.address}</span></div>
+            ${s.observations ? `<div class="summary-item"><span class="summary-label">Observaciones</span><span class="summary-value">${s.observations}</span></div>` : ''}
+            ${s.archivos ? `<div class="summary-item"><span class="summary-label">Archivos</span><span class="summary-value">${s.archivos}</span></div>` : ''}
+        </div>
+        <div class="modal-actions">
+            <button class="b-secondary" onclick="cerrarModal('modalDetail')">Cerrar</button>
+            <button class="b-warning" onclick="cambiarEstado(${idx},'progress'); cerrarModal('modalDetail')">⏳ En proceso</button>
+            <button class="b-success" onclick="cambiarEstado(${idx},'done'); cerrarModal('modalDetail')">✓ Completar</button>
+        </div>
+    `;
+    document.getElementById('modalDetail').classList.add('active');
+}
+function cerrarModal(id) { document.getElementById(id).classList.remove('active'); }
+['modalDetail','modalEdit'].forEach(id => {
+    document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) cerrarModal(id); });
+});
+
+// ============================================================
+// EXPORTAR CSV
+// ============================================================
+function exportarCSV() {
+    if (solicitudes.length === 0) { alert('No hay solicitudes para exportar.'); return; }
+    const headers = ['Expediente','Fecha','Estado','Localidad','Servicio','Plan/Tipo','Tipo Persona','Nombre','DNI/CUIT','Email','Teléfono','Dirección','Coordenadas','Observaciones','Archivos'];
+    const rows = solicitudes.map(s => [
+        s.ref, new Date(s.fecha).toLocaleString('es-AR'),
+        { pending: 'Pendiente', progress: 'En proceso', done: 'Completada' }[s.estado],
+        s.locationName, s.serviceName, s.plan,
+        s.personType === 'fisica' ? 'Persona Física' : 'Persona Jurídica',
+        s.fullName, s.dni, s.email, s.phone, s.address,
+        s.ruralCoords, s.observations, s.archivos
+    ]);
+    const csv = [headers, ...rows].map(r => r.map(c => `"${(c || '').toString().replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'solicitudes-celt-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+}
+
+// ============================================================
+// ADMIN: TABS NAVEGACIÓN
+// ============================================================
+document.querySelectorAll('.admin-tab').forEach(t => {
+    t.addEventListener('click', () => {
+        document.querySelectorAll('.admin-tab').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.admin-pane').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        document.getElementById('pane-' + t.dataset.pane).classList.add('active');
+        if (t.dataset.pane === 'servicios') renderConfigServicios();
+        if (t.dataset.pane === 'localidades') renderConfigLocalidades();
+    });
+});
+
+// ============================================================
+// EDITOR: SERVICIOS
+// ============================================================
+function renderConfigServicios() {
+    renderServiciosList();
+    renderPlanLocTabs();
+    renderPlanesInternetList();
+    renderPlanesTVList();
+    renderTiposEnergiaList();
+}
+
+function renderServiciosList() {
+    const container = document.getElementById('serviciosList');
+    const entries = Object.entries(SERVICES);
+    if (entries.length === 0) {
+        container.innerHTML = `<div class="empty-config">No hay servicios definidos.</div>`;
+        return;
+    }
+    container.innerHTML = entries.map(([id, srv]) => `
+        <div class="config-item">
+            <div class="info">
+                <div class="name">${srv.icon} ${srv.name}</div>
+                <div class="meta">
+                    ID: <code>${id}</code>
+                    <span class="badge">${srv.kind === 'types' ? 'Tipos' : srv.kind === 'plans' ? 'Planes' : srv.kind === 'plans_loc' ? 'Planes por localidad' : 'Sin selección'}</span>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="edit" onclick="abrirModalServicio('${id}')">✏ Editar</button>
+                <button class="del" onclick="eliminarServicio('${id}')">🗑 Eliminar</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function abrirModalServicio(id = null) {
+    const isEdit = id !== null;
+    const srv = isEdit ? SERVICES[id] : { name: '', icon: '🆕', kind: 'simple' };
+    document.getElementById('modalEditContent').innerHTML = `
+        <h3>${isEdit ? '✏ Editar' : '+ Nuevo'} servicio</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>ID interno <span class="required">*</span></label>
+                <input type="text" id="srvId" value="${id || ''}" placeholder="ej: gas, agua" ${isEdit ? 'disabled' : ''}>
+            </div>
+            <div class="form-group">
+                <label>Icono (emoji)</label>
+                <input type="text" id="srvIcon" value="${srv.icon}" placeholder="⚡ 🌐 📺...">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Nombre <span class="required">*</span></label>
+            <input type="text" id="srvName" value="${srv.name}" placeholder="Nombre del servicio">
+        </div>
+        <div class="form-group">
+            <label>Tipo de selección</label>
+            <select id="srvKind">
+                <option value="simple" ${srv.kind === 'simple' ? 'selected' : ''}>Sin selección (servicio simple)</option>
+                <option value="types" ${srv.kind === 'types' ? 'selected' : ''}>Tipos de trámite (energía)</option>
+                <option value="plans" ${srv.kind === 'plans' ? 'selected' : ''}>Planes únicos (TV)</option>
+                <option value="plans_loc" ${srv.kind === 'plans_loc' ? 'selected' : ''}>Planes por localidad (internet)</option>
+            </select>
+            <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.5rem">Define qué se muestra en el paso 3 al solicitar este servicio.</p>
+        </div>
+        <div class="modal-actions">
+            <button class="b-secondary" onclick="cerrarModal('modalEdit')">Cancelar</button>
+            <button class="b-primary" onclick="guardarServicio('${id || ''}')">${isEdit ? 'Guardar' : 'Crear'}</button>
+        </div>
+    `;
+    document.getElementById('modalEdit').classList.add('active');
+}
+
+function guardarServicio(originalId) {
+    const id = document.getElementById('srvId').value.trim().toLowerCase().replace(/\s+/g, '_');
+    const name = document.getElementById('srvName').value.trim();
+    const icon = document.getElementById('srvIcon').value.trim() || '🆕';
+    const kind = document.getElementById('srvKind').value;
+    if (!id || !name) { alert('Completá ID y Nombre'); return; }
+    if (!originalId && SERVICES[id]) { alert('Ya existe un servicio con ese ID'); return; }
+    SERVICES[id] = { name, icon, kind };
+    cerrarModal('modalEdit');
+    renderConfigServicios();
+}
+
+function eliminarServicio(id) {
+    if (!confirm(`¿Eliminar el servicio "${SERVICES[id].name}"?\n\nSe eliminará también de todas las localidades.`)) return;
+    delete SERVICES[id];
+    LOCATIONS.forEach(loc => {
+        loc.services = loc.services.filter(s => s !== id);
+    });
+    renderConfigServicios();
+    renderConfigLocalidades();
+}
+
+// ============================================================
+// EDITOR: PLANES INTERNET (por localidad)
+// ============================================================
+function renderPlanLocTabs() {
+    const container = document.getElementById('planLocTabs');
+    const locs = LOCATIONS.filter(l => l.services.includes('internet'));
+    if (locs.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem">No hay localidades con servicio de internet configurado.</p>';
+        return;
+    }
+    if (!currentPlanLocTab || !locs.find(l => l.id === currentPlanLocTab)) {
+        currentPlanLocTab = locs[0].id;
+    }
+    container.innerHTML = locs.map(loc => `
+        <button class="plan-loc-tab ${currentPlanLocTab === loc.id ? 'active' : ''}" onclick="setPlanLocTab('${loc.id}')">
+            ${loc.name} (${(INTERNET_PLANS[loc.id] || []).length})
+        </button>
+    `).join('');
+}
+function setPlanLocTab(locId) {
+    currentPlanLocTab = locId;
+    renderPlanLocTabs();
+    renderPlanesInternetList();
+}
+function renderPlanesInternetList() {
+    const container = document.getElementById('planesInternetList');
+    if (!currentPlanLocTab) {
+        container.innerHTML = '';
+        return;
+    }
+    const plans = INTERNET_PLANS[currentPlanLocTab] || [];
+    if (plans.length === 0) {
+        container.innerHTML = `<div class="empty-config">Sin planes definidos para esta localidad. <a onclick="abrirModalPlanInternet()" style="color:var(--primary);cursor:pointer;text-decoration:underline">Agregar el primero</a></div>`;
+        return;
+    }
+    container.innerHTML = plans.map((plan, idx) => `
+        <div class="config-item">
+            <div class="info">
+                <div class="name">${plan.name}</div>
+                <div class="meta">${plan.speed} · ID: <code>${plan.id}</code></div>
+            </div>
+            <div class="price">$${plan.price.toLocaleString('es-AR')}</div>
+            <div class="actions">
+                <button class="edit" onclick="abrirModalPlanInternet(${idx})">✏ Editar</button>
+                <button class="del" onclick="eliminarPlanInternet(${idx})">🗑</button>
+            </div>
+        </div>
+    `).join('');
+}
+function abrirModalPlanInternet(idx = null) {
+    if (!currentPlanLocTab) { alert('Primero seleccioná una localidad'); return; }
+    const isEdit = idx !== null;
+    const list = INTERNET_PLANS[currentPlanLocTab] || [];
+    const plan = isEdit ? list[idx] : { id: '', name: '', speed: '', price: 0 };
+    const locName = LOCATIONS.find(l => l.id === currentPlanLocTab)?.name;
+    document.getElementById('modalEditContent').innerHTML = `
+        <h3>${isEdit ? '✏ Editar' : '+ Nuevo'} plan de Internet</h3>
+        <p style="color:var(--text-secondary);margin-bottom:1.25rem;font-size:0.9rem">Localidad: <strong>${locName}</strong></p>
+        <div class="form-row">
+            <div class="form-group">
+                <label>ID interno <span class="required">*</span></label>
+                <input type="text" id="planId" value="${plan.id}" placeholder="ej: pro_100" ${isEdit ? 'disabled' : ''}>
+            </div>
+            <div class="form-group">
+                <label>Velocidad <span class="required">*</span></label>
+                <input type="text" id="planSpeed" value="${plan.speed}" placeholder="ej: 100 Mbps">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Nombre del plan <span class="required">*</span></label>
+            <input type="text" id="planName" value="${plan.name}" placeholder="ej: Internet PRO">
+        </div>
+        <div class="form-group">
+            <label>Precio (ARS) <span class="required">*</span></label>
+            <input type="number" id="planPrice" value="${plan.price}" min="0" step="100">
+        </div>
+        <div class="modal-actions">
+            <button class="b-secondary" onclick="cerrarModal('modalEdit')">Cancelar</button>
+            <button class="b-primary" onclick="guardarPlanInternet(${isEdit ? idx : 'null'})">${isEdit ? 'Guardar' : 'Crear'}</button>
+        </div>
+    `;
+    document.getElementById('modalEdit').classList.add('active');
+}
+function guardarPlanInternet(idx) {
+    const id = document.getElementById('planId').value.trim().toLowerCase().replace(/\s+/g, '_');
+    const name = document.getElementById('planName').value.trim();
+    const speed = document.getElementById('planSpeed').value.trim();
+    const price = parseInt(document.getElementById('planPrice').value);
+    if (!id || !name || !speed || isNaN(price)) { alert('Completá todos los campos'); return; }
+    if (!INTERNET_PLANS[currentPlanLocTab]) INTERNET_PLANS[currentPlanLocTab] = [];
+    if (idx === null) {
+        if (INTERNET_PLANS[currentPlanLocTab].some(p => p.id === id)) { alert('Ya existe un plan con ese ID en esta localidad'); return; }
+        INTERNET_PLANS[currentPlanLocTab].push({ id, name, speed, price });
+    } else {
+        INTERNET_PLANS[currentPlanLocTab][idx] = { id, name, speed, price };
+    }
+    cerrarModal('modalEdit');
+    renderPlanLocTabs();
+    renderPlanesInternetList();
+}
+function eliminarPlanInternet(idx) {
+    if (!confirm('¿Eliminar este plan?')) return;
+    INTERNET_PLANS[currentPlanLocTab].splice(idx, 1);
+    renderPlanLocTabs();
+    renderPlanesInternetList();
+}
+
+// ============================================================
+// EDITOR: PLANES TV
+// ============================================================
+function renderPlanesTVList() {
+    const container = document.getElementById('planesTVList');
+    if (TV_PLANS.length === 0) {
+        container.innerHTML = `<div class="empty-config">Sin planes definidos. <a onclick="abrirModalPlanTV()" style="color:var(--primary);cursor:pointer;text-decoration:underline">Agregar el primero</a></div>`;
+        return;
+    }
+    container.innerHTML = TV_PLANS.map((plan, idx) => `
+        <div class="config-item">
+            <div class="info">
+                <div class="name">${plan.name}</div>
+                <div class="meta">${plan.speed} · ID: <code>${plan.id}</code></div>
+            </div>
+            <div class="price">$${plan.price.toLocaleString('es-AR')}</div>
+            <div class="actions">
+                <button class="edit" onclick="abrirModalPlanTV(${idx})">✏ Editar</button>
+                <button class="del" onclick="eliminarPlanTV(${idx})">🗑</button>
+            </div>
+        </div>
+    `).join('');
+}
+function abrirModalPlanTV(idx = null) {
+    const isEdit = idx !== null;
+    const plan = isEdit ? TV_PLANS[idx] : { id: '', name: '', speed: '', price: 0 };
+    document.getElementById('modalEditContent').innerHTML = `
+        <h3>${isEdit ? '✏ Editar' : '+ Nuevo'} plan de TV Digital</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>ID interno <span class="required">*</span></label>
+                <input type="text" id="planId" value="${plan.id}" placeholder="ej: sensa_premium" ${isEdit ? 'disabled' : ''}>
+            </div>
+            <div class="form-group">
+                <label>Detalle (velocidad o tipo)</label>
+                <input type="text" id="planSpeed" value="${plan.speed}" placeholder="ej: 100 Mbps o Sin internet">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Nombre del plan <span class="required">*</span></label>
+            <input type="text" id="planName" value="${plan.name}" placeholder="ej: SENSA Premium">
+        </div>
+        <div class="form-group">
+            <label>Precio (ARS) <span class="required">*</span></label>
+            <input type="number" id="planPrice" value="${plan.price}" min="0" step="100">
+        </div>
+        <div class="modal-actions">
+            <button class="b-secondary" onclick="cerrarModal('modalEdit')">Cancelar</button>
+            <button class="b-primary" onclick="guardarPlanTV(${isEdit ? idx : 'null'})">${isEdit ? 'Guardar' : 'Crear'}</button>
+        </div>
+    `;
+    document.getElementById('modalEdit').classList.add('active');
+}
+function guardarPlanTV(idx) {
+    const id = document.getElementById('planId').value.trim().toLowerCase().replace(/\s+/g, '_');
+    const name = document.getElementById('planName').value.trim();
+    const speed = document.getElementById('planSpeed').value.trim();
+    const price = parseInt(document.getElementById('planPrice').value);
+    if (!id || !name || isNaN(price)) { alert('Completá ID, nombre y precio'); return; }
+    if (idx === null) {
+        if (TV_PLANS.some(p => p.id === id)) { alert('Ya existe un plan con ese ID'); return; }
+        TV_PLANS.push({ id, name, speed, price });
+    } else {
+        TV_PLANS[idx] = { id, name, speed, price };
+    }
+    cerrarModal('modalEdit');
+    renderPlanesTVList();
+}
+function eliminarPlanTV(idx) {
+    if (!confirm('¿Eliminar este plan?')) return;
+    TV_PLANS.splice(idx, 1);
+    renderPlanesTVList();
+}
+
+// ============================================================
+// EDITOR: TIPOS ENERGÍA
+// ============================================================
+function renderTiposEnergiaList() {
+    const container = document.getElementById('tiposEnergiaList');
+    if (ENERGIA_TYPES.length === 0) {
+        container.innerHTML = `<div class="empty-config">Sin tipos definidos. <a onclick="abrirModalTipoEnergia()" style="color:var(--primary);cursor:pointer;text-decoration:underline">Agregar el primero</a></div>`;
+        return;
+    }
+    container.innerHTML = ENERGIA_TYPES.map((tipo, idx) => `
+        <div class="config-item">
+            <div class="info">
+                <div class="name">${tipo.name}</div>
+                <div class="meta">${tipo.description} · ID: <code>${tipo.id}</code></div>
+            </div>
+            <div class="actions">
+                <button class="edit" onclick="abrirModalTipoEnergia(${idx})">✏ Editar</button>
+                <button class="del" onclick="eliminarTipoEnergia(${idx})">🗑</button>
+            </div>
+        </div>
+    `).join('');
+}
+function abrirModalTipoEnergia(idx = null) {
+    const isEdit = idx !== null;
+    const t = isEdit ? ENERGIA_TYPES[idx] : { id: '', name: '', description: '' };
+    document.getElementById('modalEditContent').innerHTML = `
+        <h3>${isEdit ? '✏ Editar' : '+ Nuevo'} tipo de trámite eléctrico</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>ID interno <span class="required">*</span></label>
+                <input type="text" id="tipoId" value="${t.id}" placeholder="ej: nueva_conexion" ${isEdit ? 'disabled' : ''}>
+            </div>
+            <div class="form-group">
+                <label>Nombre <span class="required">*</span></label>
+                <input type="text" id="tipoName" value="${t.name}" placeholder="ej: Nueva Conexión">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Descripción <span class="required">*</span></label>
+            <input type="text" id="tipoDesc" value="${t.description}" placeholder="Descripción breve">
+        </div>
+        <div class="modal-actions">
+            <button class="b-secondary" onclick="cerrarModal('modalEdit')">Cancelar</button>
+            <button class="b-primary" onclick="guardarTipoEnergia(${isEdit ? idx : 'null'})">${isEdit ? 'Guardar' : 'Crear'}</button>
+        </div>
+    `;
+    document.getElementById('modalEdit').classList.add('active');
+}
+function guardarTipoEnergia(idx) {
+    const id = document.getElementById('tipoId').value.trim().toLowerCase().replace(/\s+/g, '_');
+    const name = document.getElementById('tipoName').value.trim();
+    const description = document.getElementById('tipoDesc').value.trim();
+    if (!id || !name || !description) { alert('Completá todos los campos'); return; }
+    if (idx === null) {
+        if (ENERGIA_TYPES.some(t => t.id === id)) { alert('Ya existe un tipo con ese ID'); return; }
+        ENERGIA_TYPES.push({ id, name, description });
+    } else {
+        ENERGIA_TYPES[idx] = { id, name, description };
+    }
+    cerrarModal('modalEdit');
+    renderTiposEnergiaList();
+}
+function eliminarTipoEnergia(idx) {
+    if (!confirm('¿Eliminar este tipo?')) return;
+    ENERGIA_TYPES.splice(idx, 1);
+    renderTiposEnergiaList();
+}
+
+// ============================================================
+// EDITOR: LOCALIDADES
+// ============================================================
+function renderConfigLocalidades() {
+    const container = document.getElementById('localidadesList');
+    if (LOCATIONS.length === 0) {
+        container.innerHTML = `<div class="empty-config">Sin localidades definidas.</div>`;
+        return;
+    }
+    container.innerHTML = LOCATIONS.map((loc, idx) => `
+        <div class="config-item">
+            <div class="info">
+                <div class="name">${loc.name}</div>
+                <div class="meta">
+                    ID: <code>${loc.id}</code>
+                    ${loc.coords ? ` · 📍 ${loc.coords[0].toFixed(4)}, ${loc.coords[1].toFixed(4)}` : ' · Sin coordenadas (rural)'}
+                    <br>
+                    ${loc.services.map(s => SERVICES[s] ? `<span class="badge">${SERVICES[s].icon} ${SERVICES[s].name}</span>` : '').join('')}
+                </div>
+            </div>
+            <div class="actions">
+                <button class="edit" onclick="abrirModalLocalidad(${idx})">✏ Editar</button>
+                <button class="del" onclick="eliminarLocalidad(${idx})">🗑</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function abrirModalLocalidad(idx = null) {
+    const isEdit = idx !== null;
+    const loc = isEdit ? LOCATIONS[idx] : { id: '', name: '', coords: null, services: [] };
+    const serviciosCheckboxes = Object.entries(SERVICES).map(([sid, srv]) => `
+        <div class="checkbox-group" style="padding:0.6rem 0.8rem;margin-bottom:0.4rem">
+            <input type="checkbox" id="loc-srv-${sid}" value="${sid}" ${loc.services.includes(sid) ? 'checked' : ''}>
+            <label for="loc-srv-${sid}">${srv.icon} ${srv.name}</label>
+        </div>
+    `).join('');
+    document.getElementById('modalEditContent').innerHTML = `
+        <h3>${isEdit ? '✏ Editar' : '+ Nueva'} localidad</h3>
+        <div class="form-row">
+            <div class="form-group">
+                <label>ID interno <span class="required">*</span></label>
+                <input type="text" id="locId" value="${loc.id}" placeholder="ej: villa_serrana" ${isEdit ? 'disabled' : ''}>
+            </div>
+            <div class="form-group">
+                <label>Nombre <span class="required">*</span></label>
+                <input type="text" id="locName" value="${loc.name}" placeholder="ej: Villa Serrana">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Latitud</label>
+                <input type="number" step="0.00000001" id="locLat" value="${loc.coords ? loc.coords[0] : ''}" placeholder="-38.099826">
+            </div>
+            <div class="form-group">
+                <label>Longitud</label>
+                <input type="number" step="0.00000001" id="locLng" value="${loc.coords ? loc.coords[1] : ''}" placeholder="-62.225199">
+            </div>
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-secondary);margin-top:-0.6rem;margin-bottom:1.2rem">Dejá ambos vacíos si la localidad es rural sin punto fijo.</p>
+        <div class="form-group">
+            <label>Servicios disponibles</label>
+            <div style="background:var(--bg);padding:0.75rem;border-radius:10px">
+                ${serviciosCheckboxes || '<p style="color:var(--text-secondary);font-size:0.85rem">No hay servicios definidos. Agregá servicios primero.</p>'}
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="b-secondary" onclick="cerrarModal('modalEdit')">Cancelar</button>
+            <button class="b-primary" onclick="guardarLocalidad(${isEdit ? idx : 'null'})">${isEdit ? 'Guardar' : 'Crear'}</button>
+        </div>
+    `;
+    document.getElementById('modalEdit').classList.add('active');
+}
+
+function guardarLocalidad(idx) {
+    const id = document.getElementById('locId').value.trim().toLowerCase().replace(/\s+/g, '_');
+    const name = document.getElementById('locName').value.trim();
+    const lat = document.getElementById('locLat').value.trim();
+    const lng = document.getElementById('locLng').value.trim();
+    if (!id || !name) { alert('Completá ID y Nombre'); return; }
+    const services = Array.from(document.querySelectorAll('[id^="loc-srv-"]:checked')).map(c => c.value);
+    const coords = (lat && lng) ? [parseFloat(lat), parseFloat(lng)] : null;
+    if (idx === null) {
+        if (LOCATIONS.some(l => l.id === id)) { alert('Ya existe una localidad con ese ID'); return; }
+        LOCATIONS.push({ id, name, coords, services });
+    } else {
+        LOCATIONS[idx] = { id, name, coords, services };
+    }
+    cerrarModal('modalEdit');
+    renderConfigLocalidades();
+    renderConfigServicios(); // recargar tabs de planes internet
+    mapInitialized = false; // forzar reload del mapa al volver a solicitar
+}
+
+function eliminarLocalidad(idx) {
+    const loc = LOCATIONS[idx];
+    if (!confirm(`¿Eliminar la localidad "${loc.name}"?\n\nTambién se eliminarán sus planes de internet asociados.`)) return;
+    delete INTERNET_PLANS[loc.id];
+    LOCATIONS.splice(idx, 1);
+    renderConfigLocalidades();
+    renderConfigServicios();
+    mapInitialized = false;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+poblarFiltros();
+</script>
+
+</body>
+</html>
